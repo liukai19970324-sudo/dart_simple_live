@@ -50,6 +50,7 @@ class FollowUserController extends BasePageController<FollowUser> {
   static const String offlineStatusTagId = "2";
   StreamSubscription<dynamic>? onUpdatedIndexedStream;
   StreamSubscription<dynamic>? onUpdatedListStream;
+  StreamSubscription<dynamic>? onFollowPageVisibleStream;
 
   var groupMode = FollowGroupMode.liveStatus.obs;
   var selectedGroupId = "all".obs;
@@ -91,6 +92,10 @@ class FollowUserController extends BasePageController<FollowUser> {
       updateTagList();
       filterData();
     });
+    onFollowPageVisibleStream = EventBus.instance.listen(
+      EventBus.kFollowPageVisible,
+      (_) => _onFollowPageVisible(),
+    );
     super.onInit();
   }
 
@@ -121,11 +126,36 @@ class FollowUserController extends BasePageController<FollowUser> {
     if (AppSettingsController.instance.followRefreshOnEnter.value &&
         FollowService.instance.followList.isNotEmpty) {
       unawaited(
-        FollowService.instance.startUpdateStatus(force: false).then((_) {
+        FollowService.instance.refreshOnPageEnter().then((_) {
           filterData();
         }),
       );
     }
+  }
+
+  /// 从其他入口切回关注页：先同步本地列表，再按设置立即刷新开播状态。
+  Future<void> _onFollowPageVisible() async {
+    if (isClosed) {
+      return;
+    }
+    // 正在刷新时不要用数据库里的旧对象覆盖内存中的状态
+    if (!FollowService.instance.updating.value) {
+      await FollowService.instance.loadData(updateStatus: false);
+      if (isClosed) {
+        return;
+      }
+    }
+    updateTagList();
+    filterData();
+    if (!AppSettingsController.instance.followRefreshOnEnter.value ||
+        FollowService.instance.followList.isEmpty) {
+      return;
+    }
+    await FollowService.instance.refreshOnPageEnter();
+    if (isClosed) {
+      return;
+    }
+    filterData();
   }
 
   void _restoreGroupSelection() {
@@ -837,6 +867,7 @@ class FollowUserController extends BasePageController<FollowUser> {
     scrollController.removeListener(updateBackToTopVisibility);
     onUpdatedIndexedStream?.cancel();
     onUpdatedListStream?.cancel();
+    onFollowPageVisibleStream?.cancel();
     super.onClose();
   }
 }

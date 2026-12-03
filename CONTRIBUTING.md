@@ -353,12 +353,11 @@ lib/
     ├── interface/
     │   ├── live_site.dart       # 站点基类：取流、搜索、分类、房间详情等全部方法定义
     │   └── live_danmaku.dart    # 弹幕基类：start / stop / 心跳 / 消息回调
-    ├── bilibili_site.dart       # 五个平台的站点实现
+    ├── bilibili_site.dart       # 四个平台的站点实现
     ├── douyu_site.dart
     ├── huya_site.dart
     ├── douyin_site.dart
-    ├── kuaishou_site.dart
-    ├── danmaku/                 # 五个平台的弹幕实现（含 protobuf 定义）
+    ├── danmaku/                 # 四个平台的弹幕实现（含 protobuf 定义）
     ├── common/                  # 共享设施：HTTP 客户端、UA、签名、错误分类、日志脱敏等
     └── model/                   # 数据模型：房间、清晰度、播放地址、消息、分类等
 ```
@@ -377,7 +376,7 @@ lib/
 │   └── utils.dart               # 弹窗、工具函数
 ├── modules/                     # 业务页面，按功能分目录
 │   ├── live_room/               # 直播间（最大的模块，含播放器控制器）
-│   ├── home/、follow_user/、category/、search/、mine/、iptv/、settings/、sync/ ...
+│   ├── home/、follow_user/、category/、search/、mine/、settings/、sync/ ...
 ├── services/                    # 全局服务：账号、数据库、同步、备份、通知等
 ├── requests/                    # App 层网络封装
 ├── widgets/                     # 可复用组件：房间卡片、设置项组件、状态组件等
@@ -709,7 +708,7 @@ flutter build linux --release
 
 | 通道 | 实现位置 | 承载内容 |
 |------|----------|----------|
-| 配置包导入导出 | `ProfileBackupService`（带 schema 版本管理） | 设置、账号、弹幕屏蔽、关注、标签、历史、IPTV、自定义分区 |
+| 配置包导入导出 | `ProfileBackupService`（带 schema 版本管理） | 设置、账号、弹幕屏蔽、关注、标签、历史、自定义分区 |
 | 局域网同步 | `SyncService` 的 `/sync/*` 路由 | 同一 Wi-Fi 下设备直连，按数据类型分路由 |
 | WebDAV 备份 | `modules/sync/remote_sync/webdav/` | 备份到自己的 WebDAV 存储 |
 | 远程房间同步 | `SignalrService` + 独立同步服务器 | 代码在 [June6699/simple-live-sync-site](https://github.com/June6699/simple-live-sync-site)，贡献者没有部署权限，协议变更由我处理 |
@@ -751,7 +750,7 @@ git checkout -b feat/xxx-platform
 ```text
 feat(core): 新增 xxx 直播平台站点
 fix(ui): 修复直播间 Obx 零读导致的空白页
-refactor(iptv): 抽离 m3u 解析公共逻辑
+refactor(core): 抽离解析公共逻辑
 docs: 补充贡献指南
 ```
 

@@ -69,9 +69,6 @@ class RoutePath {
   /// 抖音 Web登录
   static const kDouyinWebLogin = "/settings/account/douyin/web_login";
 
-  /// 快手 Web登录
-  static const kKuaishouWebLogin = "/settings/account/kuaishou/web_login";
-
   /// 数据同步
   static const kLocalSync = "/local_sync";
 
@@ -95,12 +92,6 @@ class RoutePath {
 
   /// 远程同步-WebDAVConfig
   static const kRemoteSyncWebDavConfig = "/remote_sync/webDAVConfig";
-
-  /// IPTV 订阅源管理
-  static const kIptvPlaylists = "/iptv/playlists";
-
-  /// IPTV 播放页
-  static const kIptvPlayer = "/iptv/player";
 
   /// 测试页面
   static const kTest = "/test";

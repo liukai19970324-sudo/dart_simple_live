@@ -22,9 +22,6 @@ import 'package:simple_live_app/app/utils/listen_fourth_button.dart';
 import 'package:simple_live_app/models/db/follow_user.dart';
 import 'package:simple_live_app/models/db/follow_user_tag.dart';
 import 'package:simple_live_app/models/db/history.dart';
-import 'package:simple_live_app/models/db/iptv_favorite.dart';
-import 'package:simple_live_app/models/db/iptv_tag.dart';
-import 'package:simple_live_app/models/db/iptv_playlist.dart';
 import 'package:simple_live_app/modules/live_room/live_room_controller.dart';
 import 'package:simple_live_app/modules/other/debug_log_page.dart';
 import 'package:simple_live_app/routes/app_pages.dart';
@@ -36,8 +33,6 @@ import 'package:simple_live_app/services/douyin_account_service.dart';
 import 'package:simple_live_app/services/douyu_account_service.dart';
 import 'package:simple_live_app/services/db_service.dart';
 import 'package:simple_live_app/services/follow_service.dart';
-import 'package:simple_live_app/services/iptv_service.dart';
-import 'package:simple_live_app/services/kuaishou_account_service.dart';
 import 'package:simple_live_app/services/live_subtitle_service.dart';
 import 'package:simple_live_app/services/local_storage_service.dart';
 import 'package:simple_live_app/services/profile_backup_service.dart';
@@ -472,9 +467,6 @@ Future initServices() async {
   Hive.registerAdapter(FollowUserAdapter());
   Hive.registerAdapter(HistoryAdapter());
   Hive.registerAdapter(FollowUserTagAdapter());
-  Hive.registerAdapter(IptvPlaylistAdapter());
-  Hive.registerAdapter(IptvFavoriteAdapter());
-  Hive.registerAdapter(IptvTagAdapter());
 
   //包信息
   Utils.packageInfo = await PackageInfo.fromPlatform();
@@ -482,8 +474,6 @@ Future initServices() async {
   Log.d("Init LocalStorage Service");
   await Get.put(LocalStorageService()).init();
   await Get.put(DBService()).init();
-  await Get.put(IptvService()).init();
-  await IptvService.instance.ensureDefaultPlaylist();
   Get.put(CurrentRoomService());
   //初始化设置控制器
   Get.put(AppSettingsController());
@@ -492,8 +482,6 @@ Future initServices() async {
 
   Get.put(DouyinAccountService());
   Get.put(DouyuAccountService());
-
-  Get.put(KuaishouAccountService());
 
   Get.put(FollowService());
   Get.put(CustomCategoryService());

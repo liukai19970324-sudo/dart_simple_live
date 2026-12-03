@@ -32,13 +32,6 @@ class Sites {
       liveSite: DouyinSite(),
       index: 3,
     ),
-    Constant.kKuaishou: Site(
-      id: Constant.kKuaishou,
-      logo: "assets/images/kuaishou.png",
-      name: "快手直播",
-      liveSite: KuaishouSite(),
-      index: 4,
-    ),
   };
 
   static List<Site> get supportSites {

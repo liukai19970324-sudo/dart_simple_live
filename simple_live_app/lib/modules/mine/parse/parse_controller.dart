@@ -140,15 +140,6 @@ class ParseController extends GetxController {
 
     final client = redirectClient ?? Dio();
     try {
-      // 快手短链沿用原有流程，其重定向目标需通过受信域名校验。
-      if (parsed.isShortLink && parsed.siteId == LiveUrlParser.siteKuaishou) {
-        final roomId = await _resolveKuaishouRoomIdWith(client, url);
-        if (roomId.isEmpty) {
-          return [];
-        }
-        return [roomId, Sites.allSites[LiveUrlParser.siteKuaishou]!];
-      }
-
       // 短链需要先跟随重定向，再对最终地址重新解析。
       if (parsed.isShortLink) {
         if (depth >= _maxParseDepth) {
@@ -178,73 +169,6 @@ class ParseController extends GetxController {
         client.close();
       }
     }
-  }
-
-  /// Resolves only known Kuaishou live-room links without account cookies.
-  Future<String> resolveKuaishouRoomId(String value) =>
-      _resolveKuaishouRoomIdWith(_redirectClient, value);
-
-  static Future<String> _resolveKuaishouRoomIdWith(
-    Dio client,
-    String value,
-  ) async {
-    final initial = KuaishouLiveLink.parseHttpUrl(value);
-    if (initial == null) {
-      return "";
-    }
-
-    final directRoomId = KuaishouLiveLink.roomIdFromUri(initial);
-    if (directRoomId != null) {
-      return directRoomId;
-    }
-    if (!KuaishouLiveLink.isShortLink(initial)) {
-      return "";
-    }
-
-    var current = initial;
-    final visited = <String>{};
-    try {
-      for (var redirectCount = 0;
-          redirectCount < _maxRedirects;
-          redirectCount++) {
-        if (!visited.add(current.toString())) {
-          return "";
-        }
-        final response = await client.getUri<dynamic>(
-          current,
-          options: Options(
-            followRedirects: false,
-            validateStatus: (status) =>
-                status != null && status >= 200 && status < 400,
-            headers: const <String, dynamic>{},
-            connectTimeout: const Duration(seconds: 8),
-            receiveTimeout: const Duration(seconds: 8),
-            sendTimeout: const Duration(seconds: 8),
-          ),
-        );
-        final statusCode = response.statusCode ?? 0;
-        if (statusCode < 300 || statusCode >= 400) {
-          return "";
-        }
-        final location = response.headers.value("location");
-        if (location == null || location.trim().isEmpty) {
-          return "";
-        }
-
-        final next = current.resolve(location.trim());
-        if (!KuaishouLiveLink.isTrustedRedirectTarget(next)) {
-          return "";
-        }
-        final roomId = KuaishouLiveLink.roomIdFromUri(next);
-        if (roomId != null) {
-          return roomId;
-        }
-        current = next;
-      }
-    } catch (e) {
-      Log.logPrint(e);
-    }
-    return "";
   }
 
   Future<String> getLocation(String url) =>

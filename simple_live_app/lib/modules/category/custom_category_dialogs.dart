@@ -442,8 +442,6 @@ class _CustomCategoryFormDialogState extends State<_CustomCategoryFormDialog> {
         return '斗鱼二级分区 cate2Id';
       case Constant.kHuya:
         return '虎牙游戏/分区 gid';
-      case Constant.kKuaishou:
-        return '快手游戏/分类 gameId';
       default:
         return '对应平台的分区 ID';
     }

@@ -12,7 +12,6 @@ import 'package:simple_live_tv_app/services/bilibili_account_service.dart';
 import 'package:simple_live_tv_app/services/bulk_data_import_service.dart';
 import 'package:simple_live_tv_app/services/douyin_account_service.dart';
 import 'package:simple_live_tv_app/services/douyu_account_service.dart';
-import 'package:simple_live_tv_app/services/kuaishou_account_service.dart';
 import 'package:simple_live_tv_app/services/signalr_service.dart';
 import 'package:simple_live_tv_app/widgets/sync_progress_dialog.dart';
 
@@ -27,7 +26,6 @@ class SyncController extends BaseController {
   StreamSubscription? _onBiliAccountSubscription;
   StreamSubscription? _onDouyuAccountSubscription;
   StreamSubscription? _onDouyinAccountSubscription;
-  StreamSubscription? _onKuaishouAccountSubscription;
   final currentRoomId = "--".obs;
   final RxList<RoomUser> roomUsers = <RoomUser>[].obs;
   Timer? _timer;
@@ -131,8 +129,6 @@ class SyncController extends BaseController {
         signalR.onDouyuAccountStream.listen(onReceiveDouyuAccount);
     _onDouyinAccountSubscription =
         signalR.onDouyinAccountStream.listen(onReceiveDouyinAccount);
-    _onKuaishouAccountSubscription =
-        signalR.onKuaishouAccountStream.listen(onReceiveKuaishouAccount);
   }
 
   SyncProgress _stageProgress(String stage, RoomSyncPayload payload) {
@@ -330,32 +326,6 @@ class SyncController extends BaseController {
     }
   }
 
-  void onReceiveKuaishouAccount(RoomSyncPayload payload) async {
-    try {
-      final jsonBody = json.decode(payload.content);
-      if (jsonBody is! Map) {
-        throw const FormatException("账号数据格式不是对象");
-      }
-      final cookie = jsonBody['cookie']?.toString() ?? "";
-      if (cookie.isEmpty) {
-        throw const FormatException("账号 Cookie 为空");
-      }
-      final kww = jsonBody['kww']?.toString() ?? "";
-      final expiresAtMs = (jsonBody['cookieExpiresAt'] as num?)?.toInt() ?? 0;
-      KuaishouAccountService.instance.setCookie(
-        cookie,
-        kww: kww.isEmpty ? null : kww,
-        expiresAt: expiresAtMs > 0
-            ? DateTime.fromMillisecondsSinceEpoch(expiresAtMs)
-            : null,
-      );
-      SmartDialog.showToast('已同步快手账号');
-    } catch (e) {
-      SmartDialog.showToast("同步失败:$e");
-      Log.logPrint(e);
-    }
-  }
-
   @override
   void onClose() {
     _timer?.cancel();
@@ -368,7 +338,6 @@ class SyncController extends BaseController {
     _onBiliAccountSubscription?.cancel();
     _onDouyuAccountSubscription?.cancel();
     _onDouyinAccountSubscription?.cancel();
-    _onKuaishouAccountSubscription?.cancel();
     signalR.dispose();
     super.onClose();
   }

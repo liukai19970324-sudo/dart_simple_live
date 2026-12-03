@@ -6,10 +6,6 @@ import 'package:get/get.dart';
 import 'package:simple_live_app/widgets/mobile_page_insets.dart';
 import 'package:simple_live_app/modules/category/detail/category_detail_controller.dart';
 import 'package:simple_live_app/modules/category/detail/category_detail_page.dart';
-import 'package:simple_live_app/modules/iptv/player/iptv_player_controller.dart';
-import 'package:simple_live_app/modules/iptv/player/iptv_player_page.dart';
-import 'package:simple_live_app/modules/iptv/playlist/iptv_playlist_controller.dart';
-import 'package:simple_live_app/modules/iptv/playlist/iptv_playlist_page.dart';
 import 'package:simple_live_app/modules/indexed/indexed_controller.dart';
 import 'package:simple_live_app/modules/live_room/live_room_controller.dart';
 import 'package:simple_live_app/modules/live_room/live_room_page.dart';
@@ -44,8 +40,6 @@ import 'package:simple_live_app/modules/mine/account/bilibili/web_login_controll
 import 'package:simple_live_app/modules/mine/account/bilibili/web_login_page.dart';
 import 'package:simple_live_app/modules/mine/account/douyin/web_login_controller.dart';
 import 'package:simple_live_app/modules/mine/account/douyin/web_login_page.dart';
-import 'package:simple_live_app/modules/mine/account/kuaishou/web_login_controller.dart';
-import 'package:simple_live_app/modules/mine/account/kuaishou/web_login_page.dart';
 import 'package:simple_live_app/modules/settings/appstyle_setting_page.dart';
 import 'package:simple_live_app/modules/settings/auto_exit_settings_page.dart';
 import 'package:simple_live_app/modules/settings/danmu_settings_page.dart';
@@ -206,24 +200,6 @@ class AppPages {
         BindingsBuilder.put(() => ParseController()),
       ],
     ),
-    //IPTV 订阅源管理
-    GetPage(
-      name: RoutePath.kIptvPlaylists,
-      page: () => const IptvPlaylistPage(),
-      bindings: [
-        BindingsBuilder.put(() => IptvPlaylistController()),
-      ],
-    ),
-    //IPTV 播放页
-    GetPage(
-      name: RoutePath.kIptvPlayer,
-      page: () => const IptvPlayerPage(),
-      transition: Platform.isIOS ? Transition.cupertino : null,
-      popGesture: Platform.isIOS,
-      bindings: [
-        BindingsBuilder.put(() => IptvPlayerController()),
-      ],
-    ),
     //关键词屏蔽
     GetPage(
       name: RoutePath.kSettingsDanmuShield,
@@ -278,14 +254,6 @@ class AppPages {
       page: () => const DouyinWebLoginPage(),
       bindings: [
         BindingsBuilder.put(() => DouyinWebLoginController()),
-      ],
-    ),
-    //快手Web登录
-    GetPage(
-      name: RoutePath.kKuaishouWebLogin,
-      page: () => const KuaishouWebLoginPage(),
-      bindings: [
-        BindingsBuilder.put(() => KuaishouWebLoginController()),
       ],
     ),
     // 数据同步
@@ -372,9 +340,8 @@ class AppPages {
       page: () => const FollowSettingsPage(),
     ),
   ].map((route) {
-    // 直播间与 IPTV 播放页自行处理全屏，其余导航页统一适配。
-    if (route.name == RoutePath.kLiveRoomDetail ||
-        route.name == RoutePath.kIptvPlayer) {
+    // 直播间自行处理全屏，其余导航页统一适配。
+    if (route.name == RoutePath.kLiveRoomDetail) {
       return route;
     }
     return route.copy(

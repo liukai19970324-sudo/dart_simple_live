@@ -19,20 +19,6 @@ class LocalStorageService extends GetxService {
 
   /// 分类页中隐藏的平台 key（逗号分隔），至少保留一个可见
   static const String kSiteHidden = "SiteHidden";
-  static const String kIptvDefaultInited = "IptvDefaultInited";
-  static const String kIptvSourceEnabled = "IptvSourceEnabled";
-  static const String kIptvCustomSources = "IptvCustomSources";
-  static const String kIptvDeletedSources = "IptvDeletedSources";
-
-  /// IPTV 聚合频道缓存（JSON，含时间戳），冷启动秒开与断网兜底
-  static const String kIptvAggregatedCache = "IptvAggregatedCache";
-
-  /// IPTV 上次手动选择的线路源名称，起播时优先命中
-  static const String kIptvPreferredLineSource = "IptvPreferredLineSource";
-  static const String kIptvRefreshScope = "IptvRefreshScope";
-  static const String kIptvSourceHealth = "IptvSourceHealth";
-  static const String kIptvLineKnownStatus = "IptvLineKnownStatus";
-  static const String kIptvAutoRefreshOnEnter = "IptvAutoRefreshOnEnter";
   static const String kLiveRoomTabSort = "LiveRoomTabSort";
   static const String kLiveRoomQuickAccessSort = "LiveRoomQuickAccessSort";
 
@@ -145,9 +131,6 @@ class LocalStorageService extends GetxService {
   static const String kDouyuDeviceId = "DouyuDeviceId";
   static const String kDouyuLtp0 = "DouyuLtp0";
   static const String kDouyuPassportDid = "DouyuPassportDid";
-  static const String kKuaishouCookie = "KuaishouCookie";
-  static const String kKuaishouKww = "KuaishouKww";
-  static const String kKuaishouCookieExpiresAt = "KuaishouCookieExpiresAt";
   static const String kStyleColor = "kStyleColor";
   static const String kIsDynamic = "kIsDynamic";
   static const String kBilibiliLoginTip = "BilibiliLoginTip";
