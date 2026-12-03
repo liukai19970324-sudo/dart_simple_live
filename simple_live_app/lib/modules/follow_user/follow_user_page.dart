@@ -11,7 +11,6 @@ import 'package:simple_live_app/routes/app_navigation.dart';
 import 'package:simple_live_app/services/follow_service.dart';
 import 'package:simple_live_app/widgets/filter_button.dart';
 import 'package:simple_live_app/widgets/follow_user_item.dart';
-import 'package:simple_live_app/widgets/live_room_grid_layout.dart';
 import 'package:simple_live_app/widgets/page_grid_view.dart';
 
 class FollowUserPage extends GetView<FollowUserController> {
@@ -19,6 +18,8 @@ class FollowUserPage extends GetView<FollowUserController> {
 
   @override
   Widget build(BuildContext context) {
+    var count = MediaQuery.of(context).size.width ~/ 500;
+    if (count < 1) count = 1;
     return Scaffold(
       appBar: AppBar(
         title: const Text("关注用户"),
@@ -147,45 +148,26 @@ class FollowUserPage extends GetView<FollowUserController> {
             ),
           ),
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final grid = LiveRoomGridLayout.resolve(
-                  constraints.maxWidth,
-                  horizontalPadding: 8,
-                  spacing: 12,
-                  detailsExtent: FollowUserItem.previewDetailsExtent,
-                );
-                return PageGridView(
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  crossAxisCount: grid.crossAxisCount,
-                  mainAxisExtent: grid.mainAxisExtent,
-                  useFixedGrid: true,
-                  padding: const EdgeInsets.all(8),
-                  pageController: controller,
-                  firstRefresh: true,
-                  showPCRefreshButton: false,
-                  itemBuilder: (_, i) {
-                    var item = controller.list[i];
-                    var site = Sites.allSites[item.siteId];
-                    if (site == null) {
-                      return const SizedBox.shrink();
-                    }
-                    return FollowUserItem(
-                      item: item,
-                      style: FollowUserItemStyle.card,
-                      showLiveCover: true,
-                      onRemove: () {
-                        controller.removeItem(item);
-                      },
-                      onTap: () {
-                        AppNavigator.toLiveRoomDetail(
-                            site: site, roomId: item.roomId);
-                      },
-                      onLongPress: () {
-                        setFollowTagDialog(item);
-                      },
-                    );
+            child: PageGridView(
+              crossAxisSpacing: 12,
+              crossAxisCount: count,
+              pageController: controller,
+              firstRefresh: true,
+              showPCRefreshButton: false,
+              itemBuilder: (_, i) {
+                var item = controller.list[i];
+                var site = Sites.allSites[item.siteId]!;
+                return FollowUserItem(
+                  item: item,
+                  onRemove: () {
+                    controller.removeItem(item);
+                  },
+                  onTap: () {
+                    AppNavigator.toLiveRoomDetail(
+                        site: site, roomId: item.roomId);
+                  },
+                  onLongPress: () {
+                    setFollowTagDialog(item);
                   },
                 );
               },
