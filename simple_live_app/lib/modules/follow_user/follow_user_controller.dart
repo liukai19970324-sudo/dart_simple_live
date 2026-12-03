@@ -3,7 +3,6 @@
 import 'dart:async';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
-import 'package:simple_live_app/app/controller/app_settings_controller.dart';
 import 'package:simple_live_app/app/controller/base_controller.dart';
 import 'package:simple_live_app/app/event_bus.dart';
 import 'package:simple_live_app/app/log.dart';
@@ -52,28 +51,8 @@ class FollowUserController extends BasePageController<FollowUser> {
     super.refreshData();
   }
 
-  List<FollowUser> _applyOnlyLive(List<FollowUser> items) {
-    if (!AppSettingsController.instance.followOnlyLive.value) {
-      return items;
-    }
-    return items.where((item) => item.liveStatus.value == 2).toList();
-  }
-
   void _requestPreviews(List<FollowUser> items) {
-    if (!AppSettingsController.instance.followShowLiveCover.value) {
-      return;
-    }
     unawaited(FollowService.instance.refreshVisiblePreviews(items));
-  }
-
-  void setOnlyLive(bool value) {
-    AppSettingsController.instance.setFollowOnlyLive(value);
-    filterData();
-  }
-
-  void setShowLiveCover(bool value) {
-    AppSettingsController.instance.setFollowShowLiveCover(value);
-    filterData();
   }
 
   @override
@@ -92,7 +71,7 @@ class FollowUserController extends BasePageController<FollowUser> {
       FollowService.instance.filterDataByTag(filterMode.value);
       result = FollowService.instance.curTagFollowList.value;
     }
-    final filtered = _applyOnlyLive(result);
+    final filtered = result;
     _requestPreviews(filtered);
     return filtered;
   }
@@ -119,7 +98,7 @@ class FollowUserController extends BasePageController<FollowUser> {
       FollowService.instance.filterDataByTag(filterMode.value);
       result = FollowService.instance.curTagFollowList;
     }
-    final filtered = _applyOnlyLive(result);
+    final filtered = result;
     list.assignAll(filtered);
     _requestPreviews(filtered);
   }
