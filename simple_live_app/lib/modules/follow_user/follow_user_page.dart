@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:simple_live_app/app/app_style.dart';
-import 'package:simple_live_app/app/controller/app_settings_controller.dart';
 import 'package:simple_live_app/app/sites.dart';
 import 'package:simple_live_app/app/utils.dart';
 import 'package:simple_live_app/models/db/follow_user.dart';
@@ -12,6 +11,7 @@ import 'package:simple_live_app/routes/app_navigation.dart';
 import 'package:simple_live_app/services/follow_service.dart';
 import 'package:simple_live_app/widgets/filter_button.dart';
 import 'package:simple_live_app/widgets/follow_user_item.dart';
+import 'package:simple_live_app/widgets/live_room_grid_layout.dart';
 import 'package:simple_live_app/widgets/page_grid_view.dart';
 
 class FollowUserPage extends GetView<FollowUserController> {
@@ -19,8 +19,6 @@ class FollowUserPage extends GetView<FollowUserController> {
 
   @override
   Widget build(BuildContext context) {
-    var count = MediaQuery.of(context).size.width ~/ 500;
-    if (count < 1) count = 1;
     return Scaffold(
       appBar: AppBar(
         title: const Text("关注用户"),
@@ -148,52 +146,43 @@ class FollowUserPage extends GetView<FollowUserController> {
               ],
             ),
           ),
-          Padding(
-            padding: AppStyle.edgeInsetsL8.copyWith(bottom: 4),
-            child: Obx(
-              () {
-                final settings = AppSettingsController.instance;
-                return Wrap(
-                  spacing: 8,
-                  children: [
-                    FilterChip(
-                      label: const Text("仅显示开播"),
-                      selected: settings.followOnlyLive.value,
-                      onSelected: controller.setOnlyLive,
-                    ),
-                    FilterChip(
-                      label: const Text("显示直播封面"),
-                      selected: settings.followShowLiveCover.value,
-                      onSelected: controller.setShowLiveCover,
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
           Expanded(
-            child: PageGridView(
-              crossAxisSpacing: 12,
-              crossAxisCount: count,
-              pageController: controller,
-              firstRefresh: true,
-              showPCRefreshButton: false,
-              itemBuilder: (_, i) {
-                var item = controller.list[i];
-                var site = Sites.allSites[item.siteId]!;
-                return FollowUserItem(
-                  item: item,
-                  showLiveCover:
-                      AppSettingsController.instance.followShowLiveCover.value,
-                  onRemove: () {
-                    controller.removeItem(item);
-                  },
-                  onTap: () {
-                    AppNavigator.toLiveRoomDetail(
-                        site: site, roomId: item.roomId);
-                  },
-                  onLongPress: () {
-                    setFollowTagDialog(item);
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final grid = LiveRoomGridLayout.resolve(
+                  constraints.maxWidth,
+                  horizontalPadding: 8,
+                  spacing: 12,
+                  detailsExtent: FollowUserItem.previewDetailsExtent,
+                );
+                return PageGridView(
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  crossAxisCount: grid.crossAxisCount,
+                  mainAxisExtent: grid.mainAxisExtent,
+                  useFixedGrid: true,
+                  padding: const EdgeInsets.all(8),
+                  pageController: controller,
+                  firstRefresh: true,
+                  showPCRefreshButton: false,
+                  itemBuilder: (_, i) {
+                    var item = controller.list[i];
+                    var site = Sites.allSites[item.siteId]!;
+                    return FollowUserItem(
+                      item: item,
+                      style: FollowUserItemStyle.card,
+                      showLiveCover: true,
+                      onRemove: () {
+                        controller.removeItem(item);
+                      },
+                      onTap: () {
+                        AppNavigator.toLiveRoomDetail(
+                            site: site, roomId: item.roomId);
+                      },
+                      onLongPress: () {
+                        setFollowTagDialog(item);
+                      },
+                    );
                   },
                 );
               },
