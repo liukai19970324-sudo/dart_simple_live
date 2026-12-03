@@ -523,7 +523,7 @@ scale=spline36
 
 ### 9.6 数据文件保存在哪里（全平台）
 
-关注、观看记录、设置、弹幕屏蔽词、IPTV 源与收藏全部保存在系统的应用数据目录里，按功能分成独立的 Hive 文件。桌面端的数据目录与安装目录相互独立，卸载重装不丢数据；移动端的数据在应用私有目录里，随卸载一起消失。
+关注、观看记录、设置、弹幕屏蔽词全部保存在系统的应用数据目录里，按功能分成独立的 Hive 文件。桌面端的数据目录与安装目录相互独立，卸载重装不丢数据；移动端的数据在应用私有目录里，随卸载一起消失。
 
 | 平台 | 数据目录 | 卸载重装 |
 |---|---|---|
@@ -543,8 +543,6 @@ scale=spline36
 | `history.hive` | 观看记录 |
 | `localstorage.hive` | 全部设置项 |
 | `danmushield.hive` / `danmushieldpreset.hive` | 弹幕屏蔽词 / 屏蔽预设 |
-| `iptvplaylist.hive` | IPTV 订阅源，自定义 M3U 源也在里面 |
-| `iptvfavorite.hive` / `iptvtag.hive` | IPTV 收藏 / 收藏标签 |
 | `gpu_preference.txt` | Windows GPU 偏好 |
 | `log\`、`mpv\`、`instances\` | 日志、mpv 缓存、多开实例快照（两天自动清理） |
 

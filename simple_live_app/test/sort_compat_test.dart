@@ -5,7 +5,7 @@ import 'package:simple_live_app/app/sites.dart';
 
 void main() {
   test("旧键只投影旧版本认识的底栏入口", () {
-    final value = ["recommend", "follow", "iptv", "category", "user"];
+    final value = ["recommend", "follow", "category", "user", "future_tab"];
     expect(
       AppSettingsController.projectLegacyKeys(
         value,
@@ -18,11 +18,11 @@ void main() {
   test("归一化会过滤未知 key 并补全当前版本缺失项", () {
     final keys = Constant.allHomePages.keys.toList();
     final result = AppSettingsController.normalizeSortKeys(
-      ["iptv", "future_tab", "recommend"],
+      ["future_tab", "recommend"],
       keys,
     );
     expect(result.contains("future_tab"), isFalse);
-    expect(result.first, "iptv");
+    expect(result.first, "recommend");
     expect(result.length, keys.length);
     expect(result.toSet().length, keys.length);
   });
@@ -52,12 +52,12 @@ void main() {
   test("旧键与 V2 投影一致时 V2 优先", () {
     final keys = Constant.allHomePages.keys.toList();
     final result = AppSettingsController.resolveSortKeys(
-      v2Raw: "iptv,recommend,follow,category,user",
+      v2Raw: "category,recommend,follow,user",
       legacyRaw: "recommend,follow,category,user",
       keys: keys,
       legacyKeys: Constant.legacyHomeSortKeys,
     );
-    expect(result.first, "iptv");
+    expect(result.first, "category");
     expect(result.length, keys.length);
   });
 
@@ -65,7 +65,7 @@ void main() {
     final keys = Constant.allHomePages.keys.toList();
     final result = AppSettingsController.resolveSortKeys(
       // V2 仍是新版本降级前的顺序
-      v2Raw: "iptv,recommend,follow,category,user",
+      v2Raw: "category,recommend,follow,user",
       // 用户降级后在 1.13.x 里把“我的”拖到了首位
       legacyRaw: "user,recommend,follow,category",
       keys: keys,
@@ -73,18 +73,18 @@ void main() {
     );
     expect(result.take(2), ["user", "recommend"]);
     expect(result.length, keys.length);
-    expect(result.contains("iptv"), isTrue);
+    expect(result.contains("category"), isTrue);
   });
 
   test("旧键为空时以 V2 为准", () {
     final keys = Constant.allHomePages.keys.toList();
     final result = AppSettingsController.resolveSortKeys(
-      v2Raw: "iptv,recommend,follow,category,user",
+      v2Raw: "recommend,follow,category,user",
       legacyRaw: "",
       keys: keys,
       legacyKeys: Constant.legacyHomeSortKeys,
     );
-    expect(result.first, "iptv");
+    expect(result.first, "recommend");
     expect(result.length, keys.length);
   });
 

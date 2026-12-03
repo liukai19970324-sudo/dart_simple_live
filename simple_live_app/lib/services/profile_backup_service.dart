@@ -12,12 +12,7 @@ import 'package:simple_live_app/services/custom_category_service.dart';
 import 'package:simple_live_app/services/db_service.dart';
 import 'package:simple_live_app/services/douyin_account_service.dart';
 import 'package:simple_live_app/services/douyu_account_service.dart';
-import 'package:simple_live_app/models/db/iptv_favorite.dart';
-import 'package:simple_live_app/models/db/iptv_playlist.dart';
 import 'package:simple_live_app/services/follow_service.dart';
-import 'package:simple_live_app/modules/iptv/channels/iptv_channels_controller.dart';
-import 'package:simple_live_app/services/iptv_service.dart';
-import 'package:simple_live_app/services/kuaishou_account_service.dart';
 import 'package:simple_live_app/services/live_subtitle_service.dart';
 import 'package:simple_live_app/services/local_storage_service.dart';
 import 'package:simple_live_core/simple_live_core.dart';
@@ -94,14 +89,6 @@ class ProfileBackupService extends GetxService {
         .toList();
     final histories =
         DBService.instance.getHistores().map((item) => item.toJson()).toList();
-    final iptvPlaylists = IptvService.instance
-        .getPlaylists()
-        .map((item) => item.toJson())
-        .toList();
-    final iptvFavorites = IptvService.instance
-        .getFavorites()
-        .map((item) => item.toJson())
-        .toList();
     final customCategories = _exportCustomCategories();
     return {
       "schema": schema,
@@ -116,8 +103,6 @@ class ProfileBackupService extends GetxService {
       "followUsers": followUsers,
       "followUserTags": followUserTags,
       "histories": histories,
-      "iptvPlaylists": iptvPlaylists,
-      "iptvFavorites": iptvFavorites,
       "customCategories": customCategories,
       "summary": {
         "settingCount": settingsPayload.length,
@@ -126,8 +111,6 @@ class ProfileBackupService extends GetxService {
         "followUserCount": followUsers.length,
         "followTagCount": followUserTags.length,
         "historyCount": histories.length,
-        "iptvPlaylistCount": iptvPlaylists.length,
-        "iptvFavoriteCount": iptvFavorites.length,
         "customCategoryCount": customCategories.length,
         "accountCount": (_exportAccounts()["items"] as List).length,
       },
@@ -371,9 +354,6 @@ class ProfileBackupService extends GetxService {
           overwrite,
           onProgress);
     }
-    if (options.follows) {
-      await _importIptv(payload, summary, overwrite);
-    }
     if (options.customCategories) {
       final hasExplicit = payload.containsKey("customCategories");
       final legacyRaw = payload["settings"] is Map
@@ -397,18 +377,10 @@ class ProfileBackupService extends GetxService {
     }
     if (options.follows) {
       await FollowService.instance.loadData(updateStatus: false);
-      _refreshIptvPages();
     }
     EventBus.instance.emit(Constant.kUpdateFollow, 0);
     EventBus.instance.emit(Constant.kUpdateHistory, 0);
     return summary;
-  }
-
-  /// 导入后刷新已打开的 IPTV 页面，未打开则无需处理
-  void _refreshIptvPages() {
-    if (Get.isRegistered<IptvChannelsController>()) {
-      Get.find<IptvChannelsController>().loadData();
-    }
   }
 
   Map<String, dynamic> _exportSettings() {
@@ -446,21 +418,6 @@ class ProfileBackupService extends GetxService {
           "cookie": LocalStorageService.instance.getValue(
             LocalStorageService.kDouyuCookie,
             "",
-          ),
-        },
-        {
-          "siteId": Constant.kKuaishou,
-          "cookie": LocalStorageService.instance.getValue(
-            LocalStorageService.kKuaishouCookie,
-            "",
-          ),
-          "kww": LocalStorageService.instance.getValue(
-            LocalStorageService.kKuaishouKww,
-            "",
-          ),
-          "cookieExpiresAt": LocalStorageService.instance.getValue(
-            LocalStorageService.kKuaishouCookieExpiresAt,
-            0,
           ),
         },
       ],
@@ -649,21 +606,6 @@ class ProfileBackupService extends GetxService {
         case Constant.kDouyu:
           DouyuAccountService.instance.setCookie(cookie);
           break;
-        case Constant.kKuaishou:
-          final kww = item["kww"]?.toString() ?? "";
-          final expiresAtMs = (item["cookieExpiresAt"] as num?)?.toInt() ?? 0;
-          if (cookie.isEmpty) {
-            KuaishouAccountService.instance.clearCookie();
-          } else {
-            KuaishouAccountService.instance.setCookie(
-              cookie,
-              kww: kww.isEmpty ? null : kww,
-              expiresAt: expiresAtMs > 0
-                  ? DateTime.fromMillisecondsSinceEpoch(expiresAtMs)
-                  : null,
-            );
-          }
-          break;
       }
     }
   }
@@ -711,42 +653,6 @@ class ProfileBackupService extends GetxService {
     );
     summary.histories += result.imported;
     summary.skipped += result.skipped;
-  }
-
-  /// 导入 IPTV 订阅源与收藏，覆盖模式先清空现有数据
-  Future<void> _importIptv(
-    Map<String, dynamic> payload,
-    ProfileImportSummary summary,
-    bool overwrite,
-  ) async {
-    final service = IptvService.instance;
-    if (overwrite) {
-      for (final playlist in service.getPlaylists()) {
-        await service.deletePlaylist(playlist.id);
-      }
-      await service.favoriteBox.clear();
-    }
-
-    final rawPlaylists = payload["iptvPlaylists"];
-    if (rawPlaylists is List) {
-      for (final item in rawPlaylists) {
-        if (item is! Map) continue;
-        final playlist = IptvPlaylist.fromJson(item.cast<String, dynamic>());
-        if (playlist.id.isEmpty) continue;
-        await service.playlistBox.put(playlist.id, playlist);
-        summary.iptvPlaylists++;
-      }
-    }
-
-    final rawFavorites = payload["iptvFavorites"];
-    if (rawFavorites is List) {
-      for (final item in rawFavorites) {
-        if (item is! Map) continue;
-        final favorite = IptvFavorite.fromJson(item.cast<String, dynamic>());
-        await service.favoriteBox.put(favorite.id, favorite);
-        summary.iptvFavorites++;
-      }
-    }
   }
 
   Future<void> _importCustomCategories(
@@ -857,14 +763,12 @@ class ProfileImportSummary {
   int followUsers = 0;
   int followTags = 0;
   int histories = 0;
-  int iptvPlaylists = 0;
-  int iptvFavorites = 0;
   int customCategories = 0;
   int skipped = 0;
 
   String get message {
     final base =
-        "设置 $settings 项，屏蔽 $shields 项，预设 $shieldPresets 个，关注 $followUsers 个，标签 $followTags 个，历史 $histories 条，IPTV 源 $iptvPlaylists 个，IPTV 收藏 $iptvFavorites 个，自定义分区 $customCategories 个";
+        "设置 $settings 项，屏蔽 $shields 项，预设 $shieldPresets 个，关注 $followUsers 个，标签 $followTags 个，历史 $histories 条，自定义分区 $customCategories 个";
     return skipped > 0 ? "$base，跳过异常 $skipped 条" : base;
   }
 }

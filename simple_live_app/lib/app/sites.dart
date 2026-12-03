@@ -10,7 +10,6 @@ class Sites {
     Constant.kDouyu,
     Constant.kHuya,
     Constant.kDouyin,
-    Constant.kKuaishou,
   ];
 
   static final Map<String, Site> allSites = {
@@ -37,12 +36,6 @@ class Sites {
       logo: "assets/images/douyin.png",
       name: "抖音直播",
       liveSite: DouyinSite(),
-    ),
-    Constant.kKuaishou: Site(
-      id: Constant.kKuaishou,
-      logo: "assets/images/kuaishou.png",
-      name: "快手直播",
-      liveSite: KuaishouSite(),
     ),
   };
 

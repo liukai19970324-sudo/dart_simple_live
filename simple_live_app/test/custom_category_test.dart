@@ -304,7 +304,7 @@ void main() {
           name: '王者万象棋',
         ),
         CustomCategoryItem.normalized(
-          siteId: Constant.kKuaishou,
+          siteId: Constant.kDouyin,
           id: '22814',
           name: '王者万象棋',
         ),
@@ -323,7 +323,7 @@ void main() {
       expect(reloaded.findItem(Constant.kBiliBili, '1034')?.parentId, '3');
       expect(reloaded.findItem(Constant.kDouyu, '181')?.name, '王者荣耀');
       expect(reloaded.findItem(Constant.kHuya, '8127')?.name, '王者万象棋');
-      expect(reloaded.findItem(Constant.kKuaishou, '22814')?.name, '王者万象棋');
+      expect(reloaded.findItem(Constant.kDouyin, '22814')?.name, '王者万象棋');
       expect(reloaded.findItem(Constant.kDouyin, '1010235,1')?.name, '王者万象棋');
     } finally {
       Get.reset();

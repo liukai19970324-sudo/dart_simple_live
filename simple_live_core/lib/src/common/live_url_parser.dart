@@ -1,5 +1,3 @@
-import 'kuaishou_live_link.dart';
-
 /// 直播间链接解析结果。
 ///
 /// [isShortLink] 为 true 时 [roomId] 为空，调用方需先跟随短链重定向，
@@ -28,7 +26,6 @@ class LiveUrlParser {
   static const String siteDouyu = "douyu";
   static const String siteHuya = "huya";
   static const String siteDouyin = "douyin";
-  static const String siteKuaishou = "kuaishou";
 
   static final RegExp _roomIdPattern = RegExp(r'^[A-Za-z0-9._-]+$');
   static final RegExp _numericRoomIdPattern = RegExp(r'^\d+$');
@@ -49,18 +46,6 @@ class LiveUrlParser {
     }
     if (host == "v.douyin.com") {
       return LiveParsedUrl(siteId: siteDouyin, uri: uri, isShortLink: true);
-    }
-    if (host == "v.kuaishou.com") {
-      return LiveParsedUrl(siteId: siteKuaishou, uri: uri, isShortLink: true);
-    }
-
-    if (host == "live.kuaishou.com" ||
-        host == "m.chenzhongtech.com" ||
-        host.endsWith(".m.chenzhongtech.com")) {
-      final roomId = KuaishouLiveLink.roomIdFromUri(uri);
-      return roomId == null
-          ? null
-          : LiveParsedUrl(siteId: siteKuaishou, roomId: roomId, uri: uri);
     }
 
     if (host == "live.bilibili.com") {

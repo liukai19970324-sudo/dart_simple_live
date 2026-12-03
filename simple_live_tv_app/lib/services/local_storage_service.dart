@@ -17,21 +17,6 @@ class LocalStorageService extends GetxService {
   /// 首页排序
   static const String kHomeSort = "HomeSort";
 
-  /// 内置默认 IPTV 源是否已初始化
-  static const String kIptvDefaultInited = "IptvDefaultInited";
-  static const String kIptvSourceEnabled = "IptvSourceEnabled";
-  static const String kIptvCustomSources = "IptvCustomSources";
-  static const String kIptvDeletedSources = "IptvDeletedSources";
-
-  /// IPTV 聚合频道缓存（JSON，含时间戳），冷启动秒开与断网兜底
-  static const String kIptvAggregatedCache = "IptvAggregatedCache";
-  /// IPTV 上次手动选择的线路源名称，起播时优先命中
-  static const String kIptvPreferredLineSource = "IptvPreferredLineSource";
-  static const String kIptvRefreshScope = "IptvRefreshScope";
-  static const String kIptvSourceHealth = "IptvSourceHealth";
-  static const String kIptvLineKnownStatus = "IptvLineKnownStatus";
-  static const String kIptvAutoRefreshOnEnter = "IptvAutoRefreshOnEnter";
-
   /// 多开布局间距
   static const String kMultiRoomGap = "MultiRoomGap";
 
@@ -185,11 +170,6 @@ class LocalStorageService extends GetxService {
 
   /// 抖音cookie
   static const String kDouyinCookie = "DouyinCookie";
-
-  /// 快手 Cookie 与弹幕签名参数
-  static const String kKuaishouCookie = "KuaishouCookie";
-  static const String kKuaishouKww = "KuaishouKww";
-  static const String kKuaishouCookieExpiresAt = "KuaishouCookieExpiresAt";
 
   ///主题色
   static const String kStyleColor = "kStyleColor";

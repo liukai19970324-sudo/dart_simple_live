@@ -16,7 +16,6 @@ import 'package:simple_live_tv_app/services/bilibili_account_service.dart';
 import 'package:simple_live_tv_app/services/douyu_account_service.dart';
 import 'package:simple_live_tv_app/services/douyin_account_service.dart';
 import 'package:simple_live_tv_app/services/follow_user_service.dart';
-import 'package:simple_live_tv_app/services/kuaishou_account_service.dart';
 import 'package:simple_live_tv_app/services/mpv_options_service.dart';
 import 'package:simple_live_tv_app/services/signalr_service.dart';
 import 'package:simple_live_tv_app/routes/route_path.dart';
@@ -315,17 +314,6 @@ class SettingsPage extends GetView<SettingsController> {
           trailing: const Icon(Icons.chevron_right),
           onTap: () {
             Get.toNamed(RoutePath.kAutoSwitchList);
-          },
-        ),
-        AppStyle.vGap24,
-        HighlightListTile(
-          focusNode: AppFocusNode(),
-          title: "IPTV直播源管理",
-          subtitle: "添加自定义 M3U 源，管理预置源启停，源变更后自动重新聚合",
-          leading: const Icon(Icons.live_tv),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () {
-            Get.toNamed(RoutePath.kIptvSourceManage);
           },
         ),
         AppStyle.vGap24,
@@ -1001,21 +989,6 @@ class SettingsPage extends GetView<SettingsController> {
           ),
         ),
         AppStyle.vGap24,
-        Obx(
-          () => HighlightListTile(
-            focusNode: AppFocusNode(),
-            title: "快手账号",
-            subtitle: KuaishouAccountService.instance.hasCookie.value
-                ? "已配置 Cookie，可用于快手搜索和弹幕"
-                : "未配置 Cookie，部分搜索和弹幕可能受限",
-            leading: Image.asset(
-              "assets/images/kuaishou.png",
-              width: 64.w,
-              height: 64.w,
-            ),
-            onTap: controller.kuaishouTap,
-          ),
-        ),
       ],
     );
   }

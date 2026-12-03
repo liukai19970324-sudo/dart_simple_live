@@ -15,8 +15,6 @@ import 'package:simple_live_app/modules/follow_user/follow_user_controller.dart'
 import 'package:simple_live_app/modules/follow_user/follow_user_page.dart';
 import 'package:simple_live_app/modules/home/home_controller.dart';
 import 'package:simple_live_app/modules/home/home_page.dart';
-import 'package:simple_live_app/modules/iptv/channels/iptv_channels_controller.dart';
-import 'package:simple_live_app/modules/iptv/channels/iptv_channels_page.dart';
 import 'package:simple_live_app/modules/mine/mine_page.dart';
 import 'package:simple_live_app/routes/app_navigation.dart';
 
@@ -47,9 +45,6 @@ class IndexedController extends GetxController {
         return const CategoryPage();
       case 3:
         return const MinePage();
-      case 4:
-        Get.put(IptvChannelsController());
-        return const IptvChannelsPage();
       default:
         return const SizedBox();
     }
@@ -60,7 +55,10 @@ class IndexedController extends GetxController {
       return;
     }
     final key = items[i].index;
-    if (!_pageCache.containsKey(key)) {
+    final previousKey =
+        index.value < items.length ? items[index.value].index : -1;
+    final isNewPage = !_pageCache.containsKey(key);
+    if (isNewPage) {
       _pageCache[key] = _createPage(key);
     } else if (index.value == i) {
       // 重复点击当前入口，交给页面自己处理（如回到顶部/刷新）
@@ -70,6 +68,10 @@ class IndexedController extends GetxController {
       );
     }
     index.value = i;
+    // 从其他入口切回关注页时通知页面自动刷新；首次创建由 controller 初始化完成
+    if (key == 1 && previousKey != 1 && !isNewPage) {
+      EventBus.instance.emit<int>(EventBus.kFollowPageVisible, key);
+    }
   }
 
   void _loadItems() {
@@ -131,11 +133,6 @@ class IndexedController extends GetxController {
       case 2:
         if (Get.isRegistered<CategoryController>()) {
           Get.delete<CategoryController>();
-        }
-        break;
-      case 4:
-        if (Get.isRegistered<IptvChannelsController>()) {
-          Get.delete<IptvChannelsController>();
         }
         break;
     }

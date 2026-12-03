@@ -110,10 +110,6 @@ https://live.douyin.com/xxxxx
 https://www.douyin.com/live/xxxxx
 https://www.douyin.com/follow/live/xxxxx
 https://webcast.amemv.com/webcast/reflow/xxxxx
-快手直播：
-https://live.kuaishou.com/u/xxxxx
-https://v.kuaishou.com/xxxxx
-https://live.m.chenzhongtech.com/fw/live/xxxxx
 ''', style: TextStyle(color: Colors.grey)),
           ),
         ],

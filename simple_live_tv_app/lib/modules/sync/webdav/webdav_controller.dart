@@ -18,7 +18,6 @@ import 'package:simple_live_tv_app/modules/sync/webdav/webdav_client.dart';
 import 'package:simple_live_tv_app/services/bilibili_account_service.dart';
 import 'package:simple_live_tv_app/services/bulk_data_import_service.dart';
 import 'package:simple_live_tv_app/services/douyin_account_service.dart';
-import 'package:simple_live_tv_app/services/kuaishou_account_service.dart';
 import 'package:simple_live_tv_app/services/local_storage_service.dart';
 import 'package:simple_live_tv_app/services/profile_backup_service.dart';
 import 'package:simple_live_tv_app/widgets/sync_progress_dialog.dart';
@@ -29,7 +28,6 @@ class WebDavController extends BaseController {
   final isSyncBlockWord = true.obs;
   final isSyncBilibiliAccount = true.obs;
   final isSyncDouyinAccount = true.obs;
-  final isSyncKuaishouAccount = true.obs;
   final passwordVisible = true.obs;
   final user = "--".obs;
   final lastRecoverTime = "--".obs;
@@ -43,7 +41,6 @@ class WebDavController extends BaseController {
   final _userBlockedWordJsonName = 'SimpleLive_blocked_word.json';
   final _userBilibiliAccountJsonName = 'SimpleLive_bilibili_account.json';
   final _userDouyinAccountJsonName = 'SimpleLive_douyin_account.json';
-  final _userKuaishouAccountJsonName = 'SimpleLive_kuaishou_account.json';
   final _userSettingsJsonName = 'SimpleLive_Settings.json';
   final _profileJsonName = 'SimpleLive_Profile_v3.json';
   final _legacyProfileJsonName = 'SimpleLive_Profile_v2.json';
@@ -206,14 +203,6 @@ class WebDavController extends BaseController {
     _addJsonFile(archive, _userDouyinAccountJsonName, {
       'data': {'cookie': DouyinAccountService.instance.cookie},
     });
-    _addJsonFile(archive, _userKuaishouAccountJsonName, {
-      'data': {
-        'cookie': KuaishouAccountService.instance.cookie,
-        'kww': KuaishouAccountService.instance.kww,
-        'cookieExpiresAt':
-            KuaishouAccountService.instance.cookieExpiresAtMs.value,
-      },
-    });
     _addJsonFile(archive, _userSettingsJsonName, {
       'data': ProfileBackupService.stripDeviceLocalSettings(
         LocalStorageService.instance.settingsBox.toMap(),
@@ -354,35 +343,11 @@ class WebDavController extends BaseController {
         DouyinAccountService.instance.setCookie(cookie);
       }
       Log.i('已恢复抖音账号');
-    } else if (file.name == _userKuaishouAccountJsonName &&
-        isSyncKuaishouAccount.value) {
-      final cookie =
-          jsonData is Map ? jsonData['cookie']?.toString() ?? '' : '';
-      final kww = jsonData is Map ? jsonData['kww']?.toString() ?? '' : '';
-      final expiresAtMs = jsonData is Map
-          ? (jsonData['cookieExpiresAt'] as num?)?.toInt() ?? 0
-          : 0;
-      if (cookie.isEmpty) {
-        KuaishouAccountService.instance.clearCookie();
-      } else {
-        KuaishouAccountService.instance.setCookie(
-          cookie,
-          kww: kww.isEmpty ? null : kww,
-          expiresAt: expiresAtMs > 0
-              ? DateTime.fromMillisecondsSinceEpoch(expiresAtMs)
-              : null,
-        );
-      }
-      Log.i('已恢复快手账号');
     }
   }
 
   void changeIsSyncDouyinAccount() {
     isSyncDouyinAccount.value = !isSyncDouyinAccount.value;
-  }
-
-  void changeIsSyncKuaishouAccount() {
-    isSyncKuaishouAccount.value = !isSyncKuaishouAccount.value;
   }
 }
 

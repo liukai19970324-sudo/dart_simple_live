@@ -68,6 +68,7 @@ class FollowService extends GetxService {
   final Set<String> _liveNotifyReadyIds = <String>{};
   int _updateGeneration = 0;
   DateTime? _lastUpdateStatusStartedAt;
+  DateTime? _lastPageEnterRefreshAt;
 
   @override
   void onInit() {
@@ -227,8 +228,31 @@ class FollowService extends GetxService {
     }
   }
 
+  /// 进入关注页时的快速刷新：只查开播状态，不补详情，
+  /// 且不受 30 秒自动刷新冷却限制，切回页面即可看到最新开播状态。
+  Future<void> refreshOnPageEnter() async {
+    if (followList.isEmpty || updating.value) {
+      return;
+    }
+    final now = DateTime.now();
+    final last = _lastPageEnterRefreshAt;
+    // 连续快速切换页面时避免重复发起同一轮刷新
+    if (last != null && now.difference(last) < const Duration(seconds: 2)) {
+      return;
+    }
+    _lastPageEnterRefreshAt = now;
+    await _refreshStatusTargets(
+      followList.toList(growable: false),
+      force: false,
+      scope: const FollowRefreshScope.all(automatic: true),
+      ignoreCooldown: true,
+      // 进页刷新追求即时性，不落续跑状态，避免每次切页都写 Hive
+      persistTask: false,
+    );
+  }
+
   /// 获取关注刷新并发数。
-  /// 0 = 自动，自动最多 4；手动 1-8 直接生效。
+  /// 0 = 自动，自动按规模给到 4-10 路（贴近原版刷新速度）；手动 1-8 直接生效。
   int getOptimalConcurrency({
     int? totalCount,
   }) {
@@ -241,13 +265,15 @@ class FollowService extends GetxService {
     if (manual > 0) {
       return manual.clamp(1, count).toInt();
     }
-    var concurrency = 2;
-    if (count <= 50) {
-      concurrency = count < 2 ? count : 2;
+    var concurrency = 8;
+    if (count <= 20) {
+      concurrency = count < 2 ? count : 4;
+    } else if (count <= 50) {
+      concurrency = 6;
     } else if (count <= 200) {
-      concurrency = 3;
+      concurrency = 8;
     } else {
-      concurrency = 4;
+      concurrency = 10;
     }
     return concurrency.clamp(1, count).toInt();
   }
@@ -303,7 +329,6 @@ class FollowService extends GetxService {
       Constant.kHuya,
       Constant.kDouyu,
       Constant.kDouyin,
-      Constant.kKuaishou,
     ];
     final seen = <String>{};
     final result = <String>[];
@@ -370,6 +395,7 @@ class FollowService extends GetxService {
     DouyinFollowRefreshLimiter? douyinLimiter,
     int workerIndex = 0,
     bool pauseRemainingOnLimited = false,
+    bool statusOnly = false,
   }) async {
     final previousStatus = item.liveStatus.value;
     final notifyReady = _liveNotifyReadyIds.contains(item.id);
@@ -388,7 +414,11 @@ class FollowService extends GetxService {
         douyinLimiter.onSuccess();
       }
       item.liveStatus.value = isLiving ? 2 : 1;
-      if (item.siteId == Constant.kDouyin) {
+      // 自动/进页刷新只查状态；抖音房号校正只在临时 roomId 需要迁移时做，
+      // 避免每个关注都额外请求一次房间详情。
+      final needsDouyinReconcile = item.siteId == Constant.kDouyin &&
+          (!statusOnly || item.roomId.trim().length > 16);
+      if (needsDouyinReconcile) {
         await _reconcileDouyinFollowIdentity(
           item,
           site.liveSite,
@@ -668,20 +698,18 @@ class FollowService extends GetxService {
       _refreshTaskTargetsStorageKey,
       jsonEncode(targetPayload),
     );
-    // Fix Windows crash on exit: 频繁写入导致localstorage.hive膨胀到2GB，
-    // 应用退出时写入LastLiveRoom触发STATUS_STACK_BUFFER_OVERRUN(0xC0000409)
-    // 每次persist后尝试compact，失败则忽略，不阻塞刷新流程
-    try {
-      await LocalStorageService.instance.settingsBox.compact();
-    } catch (e) {
-      // compact失败不影响刷新，静默忽略
-    }
   }
 
   Future<void> _clearPersistedRefreshTask() async {
     await LocalStorageService.instance.removeValue(_refreshTaskStateStorageKey);
     await LocalStorageService.instance
         .removeValue(_refreshTaskTargetsStorageKey);
+    // 刷新结束后压缩一次，避免长期频繁写入让 localstorage.hive 持续膨胀
+    try {
+      await LocalStorageService.instance.settingsBox.compact();
+    } catch (e) {
+      Log.w("压缩 localstorage 失败: $e");
+    }
   }
 
   List<FollowUser> _buildManualDetailTargets(List<FollowUser> items) {
@@ -981,16 +1009,20 @@ class FollowService extends GetxService {
     List<FollowUser> targets, {
     bool force = false,
     required FollowRefreshScope scope,
+    bool ignoreCooldown = false,
+    bool persistTask = true,
   }) async {
     final now = DateTime.now();
     final lastStartedAt = _lastUpdateStatusStartedAt;
     if (!force &&
+        !ignoreCooldown &&
         lastStartedAt != null &&
         now.difference(lastStartedAt) < updateStatusCooldown) {
       Log.logPrint("关注状态刷新仍在冷却中，跳过本次自动刷新");
-      updating.value = false;
-      _resetRefreshProgress();
-      filterData();
+      if (!updating.value) {
+        _resetRefreshProgress();
+        filterData();
+      }
       return;
     }
     if (updating.value &&
@@ -1050,7 +1082,8 @@ class FollowService extends GetxService {
       final targetByKey = <String, FollowUser>{
         for (final item in allowedTargets) _refreshTargetKey(item): item,
       };
-      final persistedTask = _loadPersistedRefreshTask(scope.scopeKey);
+      final persistedTask =
+          persistTask ? _loadPersistedRefreshTask(scope.scopeKey) : null;
       final resumeTask = scope.includeAllNormals &&
           persistedTask != null &&
           _sameStringList(persistedTask.orderedKeys, orderedAllowedKeys) &&
@@ -1078,7 +1111,7 @@ class FollowService extends GetxService {
       var pausedForResume = false;
       var autoResumeAttempt = 0;
 
-      if (scope.includeAllNormals) {
+      if (persistTask && scope.includeAllNormals) {
         unawaited(
           _persistRefreshTask(
             scope: scope,
@@ -1148,6 +1181,7 @@ class FollowService extends GetxService {
               douyinLimiter: douyinLimiter,
               workerIndex: workerId,
               pauseRemainingOnLimited: scope.includeAllNormals,
+              statusOnly: scope.automatic,
             );
             if (generation != _updateGeneration) {
               return;
@@ -1178,7 +1212,10 @@ class FollowService extends GetxService {
               deferredCount =
                   filteredTargets.deferredTargets.length + pendingKeys.length;
             }
-            if (scope.includeAllNormals && !isHugeTask) {
+            // 续跑状态每 20 项落一次盘即可；逐项写入 + compact 会明显拖慢刷新
+            if (persistTask &&
+                scope.includeAllNormals &&
+                (completed % 20 == 0 || pendingKeys.isEmpty)) {
               unawaited(
                 _persistRefreshTask(
                   scope: scope,
@@ -1254,7 +1291,7 @@ class FollowService extends GetxService {
         }
       }
       updateProgress(active: false, done: true);
-      if (scope.includeAllNormals) {
+      if (persistTask && scope.includeAllNormals) {
         if (pendingKeys.isEmpty) {
           await _clearPersistedRefreshTask();
         } else {
@@ -1626,102 +1663,3 @@ class _PersistedFollowRefreshTaskState {
   }
 }
 
-class DouyinFollowRefreshLimiter {
-  final int initialConcurrency;
-  final Duration initialInterval;
-  Duration _currentInterval;
-  final Stopwatch _stopwatch = Stopwatch()..start();
-  Future<void> _gate = Future.value();
-  DateTime? _lastRequestAt;
-  int _successCount = 0;
-  int _limitedCount = 0;
-  bool _cooledDown = false;
-
-  DouyinFollowRefreshLimiter._({
-    required this.initialConcurrency,
-    required this.initialInterval,
-  }) : _currentInterval = initialInterval;
-
-  factory DouyinFollowRefreshLimiter.forTargetCount(int targetCount) {
-    if (targetCount <= 20) {
-      return DouyinFollowRefreshLimiter._(
-        initialConcurrency: targetCount.clamp(1, 4).toInt(),
-        initialInterval: const Duration(milliseconds: 220),
-      );
-    }
-    if (targetCount <= 100) {
-      return DouyinFollowRefreshLimiter._(
-        initialConcurrency: 4,
-        initialInterval: const Duration(milliseconds: 360),
-      );
-    }
-    return DouyinFollowRefreshLimiter._(
-      initialConcurrency: 4,
-      initialInterval: const Duration(milliseconds: 520),
-    );
-  }
-
-  Future<void> beforeRequest(int workerIndex) {
-    final next = _gate.then((_) async {
-      final lastRequestAt = _lastRequestAt;
-      if (lastRequestAt != null) {
-        final elapsed = DateTime.now().difference(lastRequestAt);
-        if (elapsed < _currentInterval) {
-          await Future.delayed(_currentInterval - elapsed);
-        }
-      }
-      _lastRequestAt = DateTime.now();
-    });
-    _gate = next.catchError((_) {});
-    return next;
-  }
-
-  void onSuccess() {
-    _successCount++;
-  }
-
-  void onLimited() {
-    _limitedCount++;
-    _cooledDown = true;
-    final nextMs = (_currentInterval.inMilliseconds * 1.8).round();
-    _currentInterval = Duration(
-      milliseconds: nextMs.clamp(600, 2600).toInt(),
-    );
-  }
-
-  DouyinFollowRefreshSummary finish(int targetCount) {
-    _stopwatch.stop();
-    return DouyinFollowRefreshSummary(
-      targetCount: targetCount,
-      initialConcurrency: initialConcurrency,
-      initialInterval: initialInterval,
-      finalInterval: _currentInterval,
-      successCount: _successCount,
-      limitedCount: _limitedCount,
-      cooledDown: _cooledDown,
-      elapsed: _stopwatch.elapsed,
-    );
-  }
-}
-
-class DouyinFollowRefreshSummary {
-  final int targetCount;
-  final int initialConcurrency;
-  final Duration initialInterval;
-  final Duration finalInterval;
-  final int successCount;
-  final int limitedCount;
-  final bool cooledDown;
-  final Duration elapsed;
-
-  const DouyinFollowRefreshSummary({
-    required this.targetCount,
-    required this.initialConcurrency,
-    required this.initialInterval,
-    required this.finalInterval,
-    required this.successCount,
-    required this.limitedCount,
-    required this.cooledDown,
-    required this.elapsed,
-  });
-}

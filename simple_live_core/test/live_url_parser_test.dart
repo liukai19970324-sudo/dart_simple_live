@@ -96,16 +96,6 @@ void main() {
       expect(result.roomId, "660148");
     });
 
-    test('快手房间与短链', () {
-      final room = parse("https://live.kuaishou.com/u/vvvy");
-      expect(room!.siteId, LiveUrlParser.siteKuaishou);
-      expect(room.roomId, "vvvy");
-
-      final short = parse("https://v.kuaishou.com/nQxz1");
-      expect(short!.isShortLink, isTrue);
-      expect(short.siteId, LiveUrlParser.siteKuaishou);
-    });
-
     test('无法识别的链接返回 null', () {
       expect(parse("https://example.com/123"), isNull);
       expect(parse("https://live.bilibili.com/"), isNull);

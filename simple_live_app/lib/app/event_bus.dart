@@ -8,6 +8,9 @@ class EventBus {
   static const String kBottomNavigationBarClicked =
       "BottomNavigationBarClicked";
 
+  /// 从其他入口切换回关注页（页面已创建），用于进页自动刷新
+  static const String kFollowPageVisible = "FollowPageVisible";
+
   /// 主页底栏入口显隐/排序变化，需要重建底栏
   static const String kUpdateHomeTabs = "UpdateHomeTabs";
 

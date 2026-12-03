@@ -6,8 +6,6 @@ import 'package:simple_live_app/modules/mine/account/account_page.dart';
 import 'package:simple_live_app/services/bilibili_account_service.dart';
 import 'package:simple_live_app/services/douyin_account_service.dart';
 import 'package:simple_live_app/services/douyu_account_service.dart';
-import 'package:simple_live_app/services/iptv_service.dart';
-import 'package:simple_live_app/services/kuaishou_account_service.dart';
 
 class _FakeBiliBiliAccountService extends BiliBiliAccountService {
   // The fake intentionally skips storage and network initialization.
@@ -28,12 +26,6 @@ class _FakeDouyinAccountService extends DouyinAccountService {
   void onInit() {}
 }
 
-class _FakeKuaishouAccountService extends KuaishouAccountService {
-  @override
-  // ignore: must_call_super
-  void onInit() {}
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -42,10 +34,6 @@ void main() {
     Get.put<BiliBiliAccountService>(_FakeBiliBiliAccountService());
     Get.put<DouyuAccountService>(_FakeDouyuAccountService());
     Get.put<DouyinAccountService>(_FakeDouyinAccountService());
-    Get.put<KuaishouAccountService>(_FakeKuaishouAccountService());
-    // 账号页构建期读取 IPTV 公开源列表，需注册服务；
-    // 仅构造实例（不调用 init()），避免测试环境打开 Hive box
-    Get.put<IptvService>(IptvService());
     Get.put(AccountController());
   });
 
@@ -67,7 +55,6 @@ void main() {
     expect(find.text('斗鱼直播'), findsOneWidget);
     expect(find.text('虎牙直播'), findsOneWidget);
     expect(find.text('抖音直播'), findsOneWidget);
-    expect(find.text('快手直播'), findsOneWidget);
     expect(find.byType(ErrorWidget), findsNothing);
 
     await tester.tap(find.text('斗鱼直播'));

@@ -21,6 +21,36 @@ class DBService extends GetxService {
     historyBox = await Hive.openBox("TVHostiry");
     followBox = await Hive.openBox("TVFollowUser");
     tagBox = await Hive.openBox("TVFollowUserTag");
+    await _purgeRemovedSites();
+  }
+
+  /// 快手支持已移除：启动时清理历史遗留数据，避免空站点查询。
+  Future<void> _purgeRemovedSites() async {
+    const removedSiteIds = {"kuaishou"};
+    final removedIds = followBox.values
+        .where((item) => removedSiteIds.contains(item.siteId))
+        .map((item) => item.id)
+        .toSet();
+    if (removedIds.isNotEmpty) {
+      await followBox.deleteAll(removedIds);
+    }
+    final removedHistoryIds = historyBox.values
+        .where((item) => removedSiteIds.contains(item.siteId))
+        .map((item) => item.id)
+        .toList();
+    if (removedHistoryIds.isNotEmpty) {
+      await historyBox.deleteAll(removedHistoryIds);
+    }
+    if (removedIds.isEmpty) {
+      return;
+    }
+    for (final tag in tagBox.values.toList()) {
+      final before = tag.userId.length;
+      tag.userId.removeWhere(removedIds.contains);
+      if (tag.userId.length != before) {
+        await tagBox.put(tag.id, tag);
+      }
+    }
   }
 
   // follow_user_tag 相关逻辑

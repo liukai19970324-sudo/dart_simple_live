@@ -14,8 +14,6 @@ import 'package:simple_live_app/models/custom_category_item.dart';
 import 'package:simple_live_app/models/db/follow_user.dart';
 import 'package:simple_live_app/models/db/follow_user_tag.dart';
 import 'package:simple_live_app/models/db/history.dart';
-import 'package:simple_live_app/models/db/iptv_favorite.dart';
-import 'package:simple_live_app/models/db/iptv_playlist.dart';
 import 'package:simple_live_app/modules/sync/remote_sync/webdav/remote_sync_webdav_controller.dart';
 import 'package:simple_live_app/modules/sync/remote_sync/webdav/remote_sync_webdav_page.dart';
 import 'package:simple_live_app/services/bilibili_account_service.dart';
@@ -24,8 +22,6 @@ import 'package:simple_live_app/services/db_service.dart';
 import 'package:simple_live_app/services/douyin_account_service.dart';
 import 'package:simple_live_app/services/douyu_account_service.dart';
 import 'package:simple_live_app/services/follow_service.dart';
-import 'package:simple_live_app/services/iptv_service.dart';
-import 'package:simple_live_app/services/kuaishou_account_service.dart';
 import 'package:simple_live_app/services/live_subtitle_service.dart';
 import 'package:simple_live_app/services/local_storage_service.dart';
 import 'package:simple_live_app/services/profile_backup_service.dart';
@@ -48,8 +44,6 @@ void main() {
     _registerAdapterIfNeeded(FollowUserAdapter());
     _registerAdapterIfNeeded(HistoryAdapter());
     _registerAdapterIfNeeded(FollowUserTagAdapter());
-    _registerAdapterIfNeeded(IptvPlaylistAdapter());
-    _registerAdapterIfNeeded(IptvFavoriteAdapter());
 
     Utils.packageInfo = PackageInfo(
       appName: 'SimpleLiveTest',
@@ -60,12 +54,10 @@ void main() {
 
     await Get.put(LocalStorageService()).init();
     await Get.put(DBService()).init();
-    await Get.put(IptvService()).init();
     Get.put(AppSettingsController());
     Get.put(BiliBiliAccountService());
     Get.put(DouyinAccountService());
     Get.put(DouyuAccountService());
-    Get.put(KuaishouAccountService());
     Get.put(FollowService());
     Get.put(CustomCategoryService());
     Get.put(LiveSubtitleService());
@@ -156,7 +148,7 @@ void main() {
     final service = CustomCategoryService.instance;
     await service.upsert(
       CustomCategoryItem.normalized(
-        siteId: Constant.kKuaishou,
+        siteId: Constant.kDouyin,
         id: '22814',
         name: '王者万象棋',
       ),
@@ -182,7 +174,7 @@ void main() {
       ),
     );
     expect(service.items.length, 1);
-    expect(service.contains(Constant.kKuaishou, '22814'), isTrue);
+    expect(service.contains(Constant.kDouyin, '22814'), isTrue);
 
     // 2. 老配置包完全不含 customCategories 字段也不应误删本地自定义分区
     final preFeatureProfile = Map<String, dynamic>.from(exported)
@@ -192,7 +184,7 @@ void main() {
       overwrite: true,
     );
     expect(service.items.length, 1);
-    expect(service.contains(Constant.kKuaishou, '22814'), isTrue);
+    expect(service.contains(Constant.kDouyin, '22814'), isTrue);
 
     // 3. 仅有 settings["CustomCategories"] 的历史过渡配置包也能迁移恢复
     final legacySettingsProfile = Map<String, dynamic>.from(preFeatureProfile);
@@ -341,7 +333,7 @@ void main() {
             'data': {
               LocalStorageService.kCustomCategories: jsonEncode([
                 CustomCategoryItem.normalized(
-                  siteId: Constant.kKuaishou,
+                  siteId: Constant.kDouyin,
                   id: '22814',
                   name: '快手万象棋',
                 ).toJson(),
@@ -354,7 +346,7 @@ void main() {
 
     await webdav.applyWebDAVBackupBytes(settingsOnlyZip);
     expect(service.items.length, 1);
-    expect(service.contains(Constant.kKuaishou, '22814'), isTrue);
+    expect(service.contains(Constant.kDouyin, '22814'), isTrue);
   });
 
   testWidgets(
