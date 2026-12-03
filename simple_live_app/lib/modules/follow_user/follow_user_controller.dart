@@ -15,6 +15,7 @@ import 'package:simple_live_app/services/follow_service.dart';
 class FollowUserController extends BasePageController<FollowUser> {
   StreamSubscription<dynamic>? onUpdatedIndexedStream;
   StreamSubscription<dynamic>? onUpdatedListStream;
+  DateTime? _lastPreviewRequestAt;
 
   /// 0:全部 1:直播中 2:未直播
   var filterMode = FollowUserTag(id: "0", tag: "全部", userId: []).obs;
@@ -48,10 +49,23 @@ class FollowUserController extends BasePageController<FollowUser> {
   Future refreshData() async {
     await FollowService.instance.loadData(forceUpdateStatus: true);
     updateTagList();
-    super.refreshData();
+    // 不走 BasePageController.refreshData：它会先清空 list，再在并发 load 时
+    // 提前 return，导致关注页出现“闪一下主播就消失”。这里直接按当前筛选重建。
+    filterData();
+    pageEmpty.value = list.isEmpty;
+    pageError.value = false;
   }
 
   void _requestPreviews(List<FollowUser> items) {
+    if (items.isEmpty) {
+      return;
+    }
+    final now = DateTime.now();
+    final last = _lastPreviewRequestAt;
+    if (last != null && now.difference(last) < const Duration(seconds: 15)) {
+      return;
+    }
+    _lastPreviewRequestAt = now;
     unawaited(FollowService.instance.refreshVisiblePreviews(items));
   }
 
@@ -100,6 +114,9 @@ class FollowUserController extends BasePageController<FollowUser> {
     }
     final filtered = result;
     list.assignAll(filtered);
+    if (pageEmpty.value && list.isNotEmpty) {
+      pageEmpty.value = false;
+    }
     _requestPreviews(filtered);
   }
 

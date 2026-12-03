@@ -167,7 +167,10 @@ class FollowUserPage extends GetView<FollowUserController> {
                   showPCRefreshButton: false,
                   itemBuilder: (_, i) {
                     var item = controller.list[i];
-                    var site = Sites.allSites[item.siteId]!;
+                    var site = Sites.allSites[item.siteId];
+                    if (site == null) {
+                      return const SizedBox.shrink();
+                    }
                     return FollowUserItem(
                       item: item,
                       style: FollowUserItemStyle.card,
