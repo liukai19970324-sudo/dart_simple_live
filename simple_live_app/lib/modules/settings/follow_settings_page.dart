@@ -74,23 +74,6 @@ class FollowSettingsPage extends GetView<AppSettingsController> {
                   ),
                 ),
                 AppStyle.divider,
-                Obx(
-                  () => SettingsMenu<int>(
-                    title: "关注每页数量",
-                    value: controller.followPageSize.value,
-                    valueMap: const {
-                      50: "50",
-                      100: "100",
-                      150: "150",
-                      200: "200",
-                      300: "300",
-                      400: "400",
-                    },
-                    onChanged: (value) {
-                      controller.setFollowPageSize(value);
-                    },
-                  ),
-                ),
               ],
             ),
           ),

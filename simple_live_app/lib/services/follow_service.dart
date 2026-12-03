@@ -19,7 +19,6 @@ import 'package:simple_live_app/models/db/follow_user_tag.dart';
 import 'package:simple_live_app/services/bulk_data_import_service.dart';
 import 'package:simple_live_app/services/current_room_service.dart';
 import 'package:simple_live_app/services/db_service.dart';
-import 'package:simple_live_app/services/live_notification_service.dart';
 import 'package:simple_live_app/services/local_storage_service.dart';
 import 'package:simple_live_core/simple_live_core.dart';
 
@@ -64,8 +63,6 @@ class FollowService extends GetxService {
 
   Timer? updateTimer;
   Timer? _refreshProgressResetTimer;
-  final Set<String> _liveNotifySentIds = <String>{};
-  final Set<String> _liveNotifyReadyIds = <String>{};
   int _updateGeneration = 0;
   DateTime? _lastUpdateStatusStartedAt;
   DateTime? _lastPageEnterRefreshAt;
@@ -78,29 +75,8 @@ class FollowService extends GetxService {
         loadData(updateStatus: false);
       });
     });
-    _initializeLiveNotificationBaselines();
-    if ((Platform.isAndroid || Platform.isIOS) &&
-        DBService.instance
-            .getFollowList()
-            .any((item) => item.isSpecialFollow)) {
-      // Ask while the app is available so background/queued refreshes can
-      // post a notification without waiting for the next room visit.
-      unawaited(LiveNotificationService.requestPermissionIfNeeded());
-    }
     initTimer();
     super.onInit();
-  }
-
-  void _initializeLiveNotificationBaselines() {
-    for (final item in DBService.instance.getFollowList()) {
-      if (!item.isSpecialFollow) {
-        continue;
-      }
-      _liveNotifyReadyIds.add(item.id);
-      if (item.liveStatus.value == 2) {
-        _liveNotifySentIds.add(item.id);
-      }
-    }
   }
 
   // 添加标签
@@ -174,23 +150,6 @@ class FollowService extends GetxService {
   // 添加关注
   Future<void> addFollow(FollowUser follow) async {
     await DBService.instance.addFollow(follow);
-  }
-
-  Future<void> updateSpecialFollow(FollowUser follow, bool value) async {
-    follow.isSpecialFollow = value;
-    if (value) {
-      await LiveNotificationService.requestPermissionIfNeeded();
-      if (follow.liveStatus.value != 0) {
-        _liveNotifyReadyIds.add(follow.id);
-      }
-      if (follow.liveStatus.value == 2) {
-        _liveNotifySentIds.add(follow.id);
-      }
-    } else {
-      _liveNotifySentIds.remove(follow.id);
-    }
-    await DBService.instance.addFollow(follow);
-    filterData();
   }
 
   void initTimer() {
@@ -363,15 +322,10 @@ class FollowService extends GetxService {
   }
 
   List<FollowUser> _buildOrderedRefreshTargets(Iterable<FollowUser> items) {
-    final uniqueItems = _distinctFollowUsers(items);
-    final specials = uniqueItems.where((item) => item.isSpecialFollow).toList();
-    final normals = uniqueItems.where((item) => !item.isSpecialFollow).toList();
-    final orderedSpecials = _orderRefreshBucketBySite(specials);
-    final orderedNormals = _orderRefreshBucketBySite(
-      normals,
+    return _orderRefreshBucketBySite(
+      _distinctFollowUsers(items),
       moveCurrentRoomToEnd: true,
     );
-    return [...orderedSpecials, ...orderedNormals];
   }
 
   Duration _douyinLimitedAutoResumeDelay(int attempt) {
@@ -397,8 +351,6 @@ class FollowService extends GetxService {
     bool pauseRemainingOnLimited = false,
     bool statusOnly = false,
   }) async {
-    final previousStatus = item.liveStatus.value;
-    final notifyReady = _liveNotifyReadyIds.contains(item.id);
     try {
       if (item.siteId == Constant.kDouyin && douyinLimiter != null) {
         await douyinLimiter.beforeRequest(workerIndex);
@@ -434,17 +386,7 @@ class FollowService extends GetxService {
         item.liveStartTime = detail.showTime;
       } else {
         item.liveStartTime = null;
-        _liveNotifySentIds.remove(item.id);
       }
-      if (item.isSpecialFollow &&
-          notifyReady &&
-          previousStatus != 2 &&
-          item.liveStatus.value == 2 &&
-          !_liveNotifySentIds.contains(item.id)) {
-        _liveNotifySentIds.add(item.id);
-        unawaited(LiveNotificationService.showLiveStart(item));
-      }
-      _liveNotifyReadyIds.add(item.id);
       return const _FollowRefreshItemResult(_FollowRefreshItemOutcome.success);
     } catch (e) {
       if (generation != null && generation != _updateGeneration) {
@@ -525,9 +467,6 @@ class FollowService extends GetxService {
     item.liveStatus.value = resolvedDetail.status ? 2 : 1;
     item.liveStartTime =
         resolvedDetail.status && isLiving ? resolvedDetail.showTime : null;
-    if (item.liveStatus.value != 2) {
-      _liveNotifySentIds.remove(item.id);
-    }
     await DBService.instance.addFollow(item);
   }
 
@@ -572,11 +511,7 @@ class FollowService extends GetxService {
   }
 
   int _sortBucket(FollowUser item) {
-    final isLiving = item.liveStatus.value == 2;
-    if (item.isSpecialFollow) {
-      return isLiving ? 0 : 1;
-    }
-    return isLiving ? 2 : 3;
+    return item.liveStatus.value == 2 ? 0 : 1;
   }
 
   List<FollowUser> sortFollowUsers(Iterable<FollowUser> items) {
@@ -598,15 +533,7 @@ class FollowService extends GetxService {
   }
 
   List<FollowUser> _buildRefreshTargets(Iterable<FollowUser> normalTargets) {
-    final boundedTargets = _distinctFollowUsers(normalTargets);
-    final specials =
-        boundedTargets.where((item) => item.isSpecialFollow).toList();
-    final normals =
-        boundedTargets.where((item) => !item.isSpecialFollow).toList();
-    return _distinctFollowUsers([
-      ...sortFollowUsers(specials),
-      ...sortFollowUsers(normals),
-    ]);
+    return _distinctFollowUsers(sortFollowUsers(normalTargets));
   }
 
   List<FollowUser> buildPageFrontTargets(Iterable<FollowUser> pageItems) {

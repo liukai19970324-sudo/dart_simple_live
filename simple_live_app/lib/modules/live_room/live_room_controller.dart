@@ -3952,7 +3952,6 @@ class LiveRoomController extends PlayerController
     return Obx(
       () => FollowUserItem(
         item: item,
-        showSpecialMark: true,
         playing:
             rxSite.value.id == item.siteId && rxRoomId.value == item.roomId,
         onTap: () {

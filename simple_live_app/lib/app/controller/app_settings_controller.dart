@@ -439,7 +439,7 @@ class AppSettingsController extends GetxController {
     );
     followRefreshOnEnter.value = LocalStorageService.instance.getValue(
       LocalStorageService.kFollowRefreshOnEnter,
-      true,
+      false,
     );
     followShowLiveCover.value = LocalStorageService.instance.getValue(
       LocalStorageService.kFollowShowLiveCover,
@@ -2500,7 +2500,7 @@ class AppSettingsController extends GetxController {
   var followSelectedGroupId = "all".obs;
   var followDisplayStyle = "default".obs;
   var followOnlyLive = false.obs;
-  var followRefreshOnEnter = true.obs;
+  var followRefreshOnEnter = false.obs;
   var followShowLiveCover = false.obs;
   var followTagPanelExpanded = false.obs;
 
