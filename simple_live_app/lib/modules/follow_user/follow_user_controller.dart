@@ -47,13 +47,40 @@ class FollowUserController extends BasePageController<FollowUser> {
 
   @override
   Future refreshData() async {
-    await FollowService.instance.loadData(forceUpdateStatus: true);
+    await FollowService.instance.loadData(updateStatus: false);
     updateTagList();
-    // 不走 BasePageController.refreshData：它会先清空 list，再在并发 load 时
-    // 提前 return，导致关注页出现“闪一下主播就消失”。这里直接按当前筛选重建。
+    // 先显示本地列表，再同步刷新开播状态（只刷状态，不补详情），
+    // 避免“直播中”在状态回来前一直是空的。
     filterData();
     pageEmpty.value = list.isEmpty;
     pageError.value = false;
+    try {
+      await FollowService.instance.refreshSelectedStatus(
+        FollowService.instance.followList,
+        force: true,
+        allowDetailRefresh: false,
+      );
+    } catch (e) {
+      Log.logPrint(e);
+    }
+    filterData();
+    pageEmpty.value = list.isEmpty;
+  }
+
+  List<FollowUser> _listForTag() {
+    final all = FollowService.instance.followList;
+    final tag = filterMode.value.tag;
+    if (tag == "全部") {
+      return all.toList();
+    }
+    if (tag == "直播中") {
+      return all.where((item) => item.liveStatus.value == 2).toList();
+    }
+    if (tag == "未开播") {
+      return all.where((item) => item.liveStatus.value != 2).toList();
+    }
+    FollowService.instance.filterDataByTag(filterMode.value);
+    return FollowService.instance.curTagFollowList.toList();
   }
 
   void _requestPreviews(List<FollowUser> items) {
@@ -75,16 +102,7 @@ class FollowUserController extends BasePageController<FollowUser> {
       return Future.value([]);
     }
     List<FollowUser> result;
-    if (filterMode.value.tag == "全部") {
-      result = FollowService.instance.followList.value;
-    } else if (filterMode.value.tag == "直播中") {
-      result = FollowService.instance.liveList.value;
-    } else if (filterMode.value.tag == "未开播") {
-      result = FollowService.instance.notLiveList.value;
-    } else {
-      FollowService.instance.filterDataByTag(filterMode.value);
-      result = FollowService.instance.curTagFollowList.value;
-    }
+    result = _listForTag();
     final filtered = result;
     _requestPreviews(filtered);
     return filtered;
@@ -101,18 +119,7 @@ class FollowUserController extends BasePageController<FollowUser> {
   }
 
   void filterData() {
-    List<FollowUser> result;
-    if (filterMode.value.tag == "全部") {
-      result = FollowService.instance.followList.value;
-    } else if (filterMode.value.tag == "直播中") {
-      result = FollowService.instance.liveList.value;
-    } else if (filterMode.value.tag == "未开播") {
-      result = FollowService.instance.notLiveList.value;
-    } else {
-      FollowService.instance.filterDataByTag(filterMode.value);
-      result = FollowService.instance.curTagFollowList;
-    }
-    final filtered = result;
+    final filtered = _listForTag();
     list.assignAll(filtered);
     if (pageEmpty.value && list.isNotEmpty) {
       pageEmpty.value = false;
